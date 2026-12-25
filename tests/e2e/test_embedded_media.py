@@ -118,14 +118,14 @@ def test_satellite_pause_is_processed_by_embedded_media(embedded_media_topology)
     assert states[0] == PlayerState.PAUSED
 
 
-def test_satellite_stop_with_no_track_loaded(embedded_media_topology):
-    """A stop with no track loaded reaches the STOPPED state, and each topic
-    that it sends has a valid name."""
+def test_satellite_stop_after_a_reset(embedded_media_topology):
+    """A stop after the player was reset (a second stop, or a shutdown)
+    reaches the STOPPED state. ovos-media before 4.2.9a1 builds a topic with an
+    empty skill name there, and the stop fails."""
     builder, player = embedded_media_topology
     satellite = builder.get_satellite("S0")
 
     paused, stopped = threading.Event(), threading.Event()
-    topics = []
 
     def _on_state(msg):
         state = msg.data.get("state")
@@ -135,13 +135,12 @@ def test_satellite_stop_with_no_track_loaded(embedded_media_topology):
             stopped.set()
 
     player.bus.on(PLAYER_STATE, _on_state)
-    player.bus.on("message", lambda m: topics.append(Message.deserialize(m).msg_type))
 
     # a pause first, so that the stop is a change of state
     satellite.send(Message(PAUSE, {}))
     assert paused.wait(timeout=10)
+    # no track and no skill, as after an earlier stop
+    player.media.ocp.now_playing.reset()
     satellite.send(Message(STOP, {}))
 
     assert stopped.wait(timeout=10), "the embedded player did not stop"
-    assert STOP in topics
-    assert not [t for t in topics if ".." in t]

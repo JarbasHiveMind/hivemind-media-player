@@ -20,7 +20,7 @@ dependencies = [
     "ovos-audio>=1.2.2a1",
     # the embedded media daemon (OCP-native, replaces the legacy OCP/audio
     # stack that used to be embedded here). Before 4.2.9a1, a stop
-    # with no track loaded sends a malformed topic that ovos-spec-tools refuses.
+    # after a reset sends a malformed topic that ovos-spec-tools refuses.
     "ovos-media>=4.2.9a1,<5.0.0",
     # The stable releases of these three packages refuse ovos-plugin-manager 3.
     # ovos-workshop asks for the last two with a stable floor.
