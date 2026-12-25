@@ -34,6 +34,7 @@ from hivemind_player_protocol import HiveMindPlayerProtocol
 PING = "ovos.common_play.ping"
 PONG = "ovos.common_play.pong"
 PAUSE = "ovos.common_play.pause"
+STOP = "ovos.common_play.stop"
 PLAYER_STATE = "ovos.common_play.player.state"
 
 
@@ -45,7 +46,7 @@ def embedded_media_topology():
     player = HiveMindPlayerProtocol()
     master = builder.add_master("M0", agent_protocol=player)
     builder.add_satellite("S0", upstream=master,
-                           allowed_types=[PING, PONG, PAUSE])
+                           allowed_types=[PING, PONG, PAUSE, STOP])
     builder.start_all()
     try:
         yield builder, player
@@ -115,3 +116,32 @@ def test_satellite_pause_is_processed_by_embedded_media(embedded_media_topology)
         f"command ('{PLAYER_STATE}' was never emitted)"
     )
     assert states[0] == PlayerState.PAUSED
+
+
+def test_satellite_stop_with_no_track_loaded(embedded_media_topology):
+    """A stop with no track loaded reaches the STOPPED state, and each topic
+    that it sends has a valid name."""
+    builder, player = embedded_media_topology
+    satellite = builder.get_satellite("S0")
+
+    paused, stopped = threading.Event(), threading.Event()
+    topics = []
+
+    def _on_state(msg):
+        state = msg.data.get("state")
+        if state == PlayerState.PAUSED:
+            paused.set()
+        elif state == PlayerState.STOPPED and paused.is_set():
+            stopped.set()
+
+    player.bus.on(PLAYER_STATE, _on_state)
+    player.bus.on("message", lambda m: topics.append(Message.deserialize(m).msg_type))
+
+    # a pause first, so that the stop is a change of state
+    satellite.send(Message(PAUSE, {}))
+    assert paused.wait(timeout=10)
+    satellite.send(Message(STOP, {}))
+
+    assert stopped.wait(timeout=10), "the embedded player did not stop"
+    assert STOP in topics
+    assert not [t for t in topics if ".." in t]
