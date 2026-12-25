@@ -73,7 +73,7 @@ Command sent.
 
 ## Home Assistant
 
-[hivemind-homeassistant](https://github.com/JarbasHiveMind/hivemind-homeassistant) controls this player from Home Assistant. Select the device type `media_player` there.
+[hivemind-homeassistant](https://github.com/JarbasHiveMind/hivemind-homeassistant) controls this player from Home Assistant. In its setup form, set **Device type** to **Media Player**.
 
 ## Documentation
 
