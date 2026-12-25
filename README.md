@@ -13,7 +13,7 @@ The package is `hivemind-player-protocol`. It is an agent protocol plugin for `h
 
 ## Install
 
-Do these steps on the device that plays the sound. First install the VLC program with the package manager of your system. Then install the server and the player:
+Do these steps on the device that plays the sound. First install the VLC program with the package manager of your system. Speech also needs an audio program, for example `play` from SoX. Then install the server and the player:
 
 ```bash
 uv venv

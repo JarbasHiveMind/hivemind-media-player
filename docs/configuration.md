@@ -75,13 +75,15 @@ For MPV, the module name is `ovos-media-audio-plugin-mpv`. A backend that contro
 
 ### Volume and hardware
 
-`ovos-PHAL` loads each installed PHAL plugin. To stop one, set `enabled` to `false` in its block under `PHAL`.
+`ovos-PHAL` loads each installed PHAL plugin, unless the platform check of the plugin fails. It also skips each plugin that `PHAL.admin` names. To stop a plugin, set `enabled` to `false` in its block under `PHAL`.
 
 For volume control on Linux with ALSA, install the ALSA development headers. Then install the plugin in the environment of the player:
 
 ```bash
 uv pip install --prerelease=allow ovos-phal-plugin-alsa
 ```
+
+The ALSA plugin does not load when the system has PulseAudio and `ovos-PHAL-plugin-pulseaudio` is installed.
 
 The ALSA plugin obeys a volume message only when the session of the message is `default`. See [Permissions](permissions.md#volume).
 

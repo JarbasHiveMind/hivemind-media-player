@@ -21,6 +21,8 @@ The player runs `hivemind-core` with this plugin. A `hivemind-core` loads one ag
 
 Choose a playback backend. Without a backend the player speaks, but it cannot play media.
 
+Speech also needs an audio program of the system, for example `play` from SoX or `pw-play` from PipeWire. Install one with the package manager of your system.
+
 For VLC, install the VLC program with the package manager of your system. Then install the server and the player with the `extras` group:
 
 ```bash
@@ -130,6 +132,7 @@ hivemind-client --app media-player send-mycroft --msg speak --payload '{"utteran
 
 - **The client has no grant.** `hivemind-core` refuses the message and sends `hive.policy.denied` to the client. The control script does not show it. Give the type with `hivemind-core allow-msg`.
 - **No playback backend.** The log of the player says that no audio backends loaded. Install a backend as in step 1.
+- **No program for speech.** The log of the player says `No playback functionality available`. Install SoX or PipeWire with the package manager of your system.
 - **No audio device.** The computer must have a working audio output. A server with no sound card needs a virtual output, for example the PulseAudio `module-null-sink`.
 
 ---

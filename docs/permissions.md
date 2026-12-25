@@ -51,10 +51,12 @@ The grant applies to the exact type that the client sends. Give only the types t
 | `ovos.common_play.repeat.toggle` | Changes repeat | |
 | `ovos.common_play.duck` | Lowers the media volume | |
 | `ovos.common_play.unduck` | Restores the media volume | |
-| `ovos.common_play.cork` | Pauses for a short time | |
+| `ovos.common_play.cork` | Pauses. `uncork` or `resume` ends the pause | |
 | `ovos.common_play.uncork` | Resumes after `cork` | |
 | `ovos.common_play.like` | Adds the track to the liked songs | |
 | `ovos.common_play.unlike` | Removes the track from the liked songs | |
+
+A `cork` pause has no time limit. If the player speaks or plays a queued sound during this pause, a later `uncork` has no effect. Send `resume` in that case.
 
 ## Queries
 
@@ -100,16 +102,18 @@ Do not use `mycroft.audio.is_ready` or `mycroft.audio.is_alive` as a check. The 
 
 Volume messages need `ovos-PHAL` and a volume plugin. See [Configuration](configuration.md#volume-and-hardware).
 
-| Message | Effect |
-| :--- | :--- |
-| `mycroft.volume.get` | Asks for the volume |
-| `mycroft.volume.set` | Sets the volume |
-| `mycroft.volume.increase` | Increases the volume |
-| `mycroft.volume.decrease` | Decreases the volume |
-| `mycroft.volume.mute` | Mutes |
-| `mycroft.volume.unmute` | Removes the mute |
+The data keys in this table apply to the ALSA plugin and to the PulseAudio plugin.
 
-`hivemind-core` changes the session of a client that is not an admin, so the ALSA plugin ignores that client. To control the volume, use an admin client that sends the session `default`. An admin client also needs each grant. Make a client an admin with `hivemind-core make-admin <node_id>`, and only for a client that you trust.
+| Message | Effect | Data |
+| :--- | :--- | :--- |
+| `mycroft.volume.get` | Asks for the volume. The answer is `mycroft.volume.get.response` with `percent`. The ALSA plugin adds `muted` | |
+| `mycroft.volume.set` | Sets the volume | `percent`: a fraction from 0 to 1, for example `0.5` |
+| `mycroft.volume.increase` | Increases the volume | `percent`: a fraction. The default is `0.1` |
+| `mycroft.volume.decrease` | Decreases the volume | `percent`: a fraction. The default is `0.1` |
+| `mycroft.volume.mute` | Mutes | |
+| `mycroft.volume.unmute` | Removes the mute | |
+
+`hivemind-core` changes the session of a client that is not an admin, so the ALSA plugin ignores that client. To control the volume through the ALSA plugin, use an admin client that sends the session `default`. An admin client also needs each grant. Make a client an admin with `hivemind-core make-admin <node_id>`, and only for a client that you trust.
 
 ## The full playback list
 
