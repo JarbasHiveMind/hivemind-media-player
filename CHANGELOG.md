@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.5a1](https://github.com/JarbasHiveMind/hivemind-media-player/tree/0.1.5a1) (2026-12-25)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-media-player/compare/0.1.4a1...0.1.5a1)
+
+**Merged pull requests:**
+
+- fix: run ovos-media 4, whose stop works [\#24](https://github.com/JarbasHiveMind/hivemind-media-player/pull/24) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.1.4a1](https://github.com/JarbasHiveMind/hivemind-media-player/tree/0.1.4a1) (2026-11-13)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-media-player/compare/0.1.3a1...0.1.4a1)
