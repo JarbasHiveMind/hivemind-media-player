@@ -9,6 +9,7 @@ on:
       - server.json.example
       - mycroft.conf.example
       - pyproject.toml
+      - hivemind_player_protocol/**
       - .github/workflows/docker_image.yml
   workflow_dispatch:
 
@@ -25,7 +26,7 @@ jobs:
       - name: Build the image
         run: docker build -t hivemind_media_player .
 
-      - name: Check that the plugins of server.json.example are installed
+      - name: Load the plugins of server.json.example
         run: |
           docker run --rm -i -v "$PWD/server.json.example:/tmp/server.json:ro" \
             --entrypoint python3 hivemind_media_player - <<'PY'
@@ -38,9 +39,12 @@ jobs:
               config["database"]["module"],
               *config["network_protocol"],
           }
-          missing = wanted - {e.name for e in entry_points()}
+          found = {e.name: e for e in entry_points() if e.name in wanted}
+          missing = wanted - set(found)
           print("wanted:", sorted(wanted))
           assert not missing, f"not installed: {sorted(missing)}"
+          for plugin in found.values():
+              plugin.load()
           PY
 
       # The default database needs no Redis server.

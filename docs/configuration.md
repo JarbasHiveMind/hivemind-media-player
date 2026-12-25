@@ -101,7 +101,9 @@ The player needs `ovos-plugin-manager` 3. A playback backend must be a release f
 
 The repository has a `Dockerfile` and a `docker-compose.yml`. The image has `hivemind-core`, the player with VLC, the HTTP protocol plugin and the Redis database plugin. Its entry point script runs `hivemind-core listen`.
 
-The image has a copy of `server.json.example` as its `server.json`. That file listens on port 5778 for WebSocket and on port 5779 for HTTP, and it needs a Redis server. To use your own file, mount a folder that contains `server.json` at `/home/hivemind/.config/hivemind-core`.
+The image has a copy of `server.json.example` as its `server.json`. That file listens on port 5778 for WebSocket and on port 5779 for HTTP. It looks for Redis at `0.0.0.0:6379`, which is the container itself, so the server does not find a Redis server in another container. To use your own file, mount a folder that contains `server.json` at `/home/hivemind/.config/hivemind-core`. The file from [Getting started](getting-started.md) needs no Redis server and listens on port 5678.
+
+`docker-compose.yml` does not agree with `server.json.example`: it publishes the container ports 5678 and 5679, and its Redis server has the host name `hivemind_redis`. Do not use the two files together as they are.
 
 ---
 
