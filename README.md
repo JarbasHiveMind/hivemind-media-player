@@ -1,82 +1,31 @@
 # HiveMind Media Player
+<!-- agent-hint
+covers: what the player is, install, quickstart and the list of pages
+source: hivemind_player_protocol/__init__.py, pyproject.toml, hivemind-player-ctl.py
+generated: no
+verify: python3 docs/check_examples.py
+see: docs/index.md
+-->
 
-Turn any device into a remotely controlled OVOS media player via HiveMind.
+HiveMind Media Player makes a device into a media player that you control over a HiveMind mesh. The device needs no voice assistant. It plays the media that a client sends, and it speaks the text that a client sends.
 
-`hivemind-media-player` ships `HiveMindPlayerProtocol`, a HiveMind agent protocol
-plugin (`hivemind.agent.protocol`) that embeds `ovos-media` (the OCP-native media
-daemon) for playback and `ovos-audio` for TTS only, plus optional `ovos-PHAL`, and
-exposes it to any HiveMind client. Remote controllers send standard OCP (Open Voice
-OS Common Play) messages over the HiveMind encrypted WebSocket; the wire contract
-is unchanged regardless of which media backend is embedded underneath. The player
-device handles playback locally.
-
-This is for devices that are **not** running a full OVOS instance. Think of a
-Raspberry Pi dedicated to being a networked speaker.
-
-New to HiveMind? Read [docs/getting-started.md](docs/getting-started.md) —
-a from-scratch walkthrough covering what this actually does, install,
-the two config files, registering a client with `add-client` and the
-`allow-msg` whitelist, and verifying a play command round-trips.
-
-## Architecture
-
-```
-remote controller           HiveMind (encrypted WebSocket)    this device
-(Home Assistant,       <--------------------------------->    hivemind-core
- hivemind-player-ctl,                                         + HiveMindPlayerProtocol
- any OCP client)                                              + ovos-media (playback, VLC/MPV...)
-                                                                + ovos-audio (TTS only)
-```
-
-The player agent answers **no** natural-language questions (`natural_language_query`
-yields only the end-of-query sentinel). Its sole role is to receive OCP bus
-messages forwarded by `hivemind-core` and play them through the embedded
-`ovos-media` daemon. Because a satellite's session is always namespaced by
-`hivemind-core` rather than left as the device-local `"default"` (HiveMind-Bridge-1
-§4), the embedded daemon is started to act on every authorized session — this
-device is a single dedicated player, not a multi-session host.
+The package is `hivemind-player-protocol`. It is an agent protocol plugin for `hivemind-core`. It runs [ovos-media](https://github.com/OpenVoiceOS/ovos-media) for playback and [ovos-audio](https://github.com/OpenVoiceOS/ovos-audio) for text to speech. It answers no questions.
 
 ## Install
 
-```bash
-pip install hivemind-player-protocol
-```
-
-Optional extras (VLC, MPV backends):
+Do these steps on the device that plays the sound. First install the VLC program with the package manager of your system. Then install the server and the player:
 
 ```bash
-pip install "hivemind-player-protocol[extras]"
+uv venv
+source .venv/bin/activate
+uv pip install --prerelease=allow hivemind-core "hivemind-player-protocol[extras]"
 ```
 
-Or from source:
-
-```bash
-git clone https://github.com/JarbasHiveMind/hivemind-media-player
-cd hivemind-media-player
-pip install -e .
-```
-
-### Dependencies
-
-The whole stack rides the **`ovos-bus-client` 2.x line** (HiveMind core 4.6.x
-requires it). That line, and the OVOS components updated to ride it
-(`ovos-audio`, `ovos-media`, `ovos-plugin-manager`, `ovos-workshop`), are currently
-published as **prereleases**.
-
-`pyproject.toml` pins each dependency to its *prerelease floor* (for example
-`ovos-bus-client>=2.0.0a3`). A plain `pip install` then resolves the right
-versions. **No `--pre` flag is needed.** Do not add `--pre`. The floor pins
-opt into the prereleases, package by package, and keep resolution deterministic.
-
-`hivemind-core` itself (AGPL) is **not** a runtime dependency. The plugin only
-imports its `AgentProtocol` base. The host process supplies `hivemind-core`.
-The test suite pulls it in through the `[e2e]` extra.
+`--prerelease=allow` is necessary because each release of `hivemind-player-protocol` is a prerelease, and it needs prereleases of other packages. The `extras` group adds a VLC playback backend and `ovos-PHAL`.
 
 ## Quickstart
 
-### 1. Configure hivemind-core
-
-Edit `~/.config/hivemind-core/server.json` on the player device:
+On the player, put this block in `~/.config/hivemind-core/server.json`. It tells `hivemind-core` to load the player.
 
 ```json
 {
@@ -87,220 +36,55 @@ Edit `~/.config/hivemind-core/server.json` on the player device:
 }
 ```
 
-### 2. Configure TTS and playback
-
-Edit `~/.config/mycroft/mycroft.conf` on the same device: `tts` configures
-the embedded `ovos-audio` (TTS only), `media` configures the embedded
-`ovos-media` playback backends.
-
-```json
-{
-  "tts": {
-    "module": "ovos-tts-plugin-server"
-  },
-  "media": {
-    "preferred_audio_services": ["vlc"],
-    "audio_players": {
-      "vlc": {
-        "module": "ovos-media-audio-plugin-vlc",
-        "aliases": ["VLC"],
-        "active": true
-      }
-    }
-  }
-}
-```
-
-See [docs/configuration.md](docs/configuration.md) for the full reference.
-
-### 3. Create a client credential
-
-On the player device (where `hivemind-core` will run):
+Add a client, give it the message types that it sends, and start the server:
 
 ```bash
-hivemind-core add-client
-# note the Access Key and Password printed
-```
-
-### 4. Grant OCP permissions
-
-```bash
-# replace 3 with your Node ID from add-client
-hivemind-core allow-msg "ovos.common_play.play" 3
-hivemind-core allow-msg "ovos.common_play.pause" 3
-hivemind-core allow-msg "ovos.common_play.resume" 3
-hivemind-core allow-msg "ovos.common_play.stop" 3
-hivemind-core allow-msg "ovos.common_play.next" 3
-hivemind-core allow-msg "ovos.common_play.previous" 3
-hivemind-core allow-msg "ovos.common_play.status" 3
-hivemind-core allow-msg "speak" 3
-```
-
-See [Permissions](#permissions) for the full list.
-
-### 5. Set the identity on the controller
-
-On the device that will send commands:
-
-```bash
-hivemind-client set-identity \
-  --key <access_key> --password <password> \
-  --host <player_device_ip> --port 5678 --siteid player
-```
-
-### 6. Start hivemind-core on the player device
-
-```bash
+hivemind-core add-client --allow ovos.common_play.play --allow ovos.common_play.pause --allow ovos.common_play.resume
 hivemind-core listen
 ```
 
-### 7. Control playback
+`add-client` prints an Access Key and a Password. The server listens on port 5678.
+
+On the computer that controls the player, install the client library and get the control script from this repository:
 
 ```bash
-python hivemind-player-ctl.py play "http://example.com/audio/track.mp3"
-python hivemind-player-ctl.py pause
-python hivemind-player-ctl.py resume
-python hivemind-player-ctl.py next
+uv venv
+source .venv/bin/activate
+uv pip install --prerelease=allow hivemind-bus-client
+git clone https://github.com/JarbasHiveMind/hivemind-media-player
+cd hivemind-media-player
 ```
 
-## Home Assistant / Music Assistant Integration
-
-With [hivemind-homeassistant](https://github.com/JarbasHiveMind/hivemind-homeassistant),
-HiveMind player devices appear as media players in Home Assistant. Music Assistant can
-then browse and play music to them.
-
-Related projects:
-- [hivemind-homeassistant](https://github.com/JarbasHiveMind/hivemind-homeassistant)
-- [ovos-skill-music-assistant](https://github.com/HiveMindInsiders/ovos-skill-music-assistant)
-- [ovos-media-plugin-mass](https://github.com/HiveMindInsiders/ovos-media-plugin-mass)
-
-## hivemind-player-ctl
-
-`hivemind-player-ctl.py` is a CLI to control a running player. It requires only
-`hivemind_bus_client` and `click`.
-
-```
-Usage: python hivemind-player-ctl.py [OPTIONS] COMMAND
-Options:
-  --key TEXT       Access key (or read from identity file)
-  --password TEXT  Password (or read from identity file)
-Commands:
-  play URI          Start playback of a URI
-  pause             Pause
-  resume            Resume
-  stop              Stop
-  next              Next track
-  prev              Previous track
-  shuffle.set       Enable shuffle
-  shuffle.unset     Disable shuffle
-  repeat.set        Enable repeat-all
-  repeat.unset      Disable repeat
-  interactive       Interactive shell
-```
-
-## Permissions
-
-### Core audio
-
-| Message | Purpose |
-|---|---|
-| `speak` | TTS output |
-| `mycroft.audio.is_alive` | Health check |
-| `mycroft.audio.is_ready` | Readiness check |
-| `mycroft.stop` | Stop all audio |
-
-### OCP (Open Voice OS Common Play, served by the embedded ovos-media)
-
-Media control is `ovos.common_play.*` only; the legacy `mycroft.audio.service.*`
-verbs are not served by the embedded stack.
-
-| Message | Purpose |
-|---|---|
-| `ovos.common_play.play` | Start playback |
-| `ovos.common_play.pause` | Pause |
-| `ovos.common_play.play_pause` | Toggle play/pause |
-| `ovos.common_play.resume` | Resume |
-| `ovos.common_play.stop` | Stop |
-
-| Message | Purpose |
-|---|---|
-| `ovos.common_play.next` | Next track |
-| `ovos.common_play.previous` | Previous track |
-| `ovos.common_play.status` | Query player status (polled by hivemind-ma-player) |
-| `ovos.common_play.track_info` | Query track info |
-
-| Message | Purpose |
-|---|---|
-| `ovos.common_play.playlist.queue` | Queue a track |
-| `ovos.common_play.playlist.clear` | Clear the queue |
-| `ovos.common_play.playlist.set` | Replace the queue |
-| `ovos.common_play.set_track_position` | Seek to position |
-| `ovos.common_play.seek` | Seek by an offset |
-
-| Message | Purpose |
-|---|---|
-| `ovos.common_play.shuffle.set` | Enable shuffle |
-| `ovos.common_play.shuffle.unset` | Disable shuffle |
-| `ovos.common_play.shuffle.toggle` | Toggle shuffle |
-
-| Message | Purpose |
-|---|---|
-| `ovos.common_play.repeat.set` | Enable repeat |
-| `ovos.common_play.repeat.unset` | Disable repeat |
-| `ovos.common_play.repeat.toggle` | Toggle repeat |
-
-| Message | Purpose |
-|---|---|
-| `ovos.common_play.like` | Like the current track |
-| `ovos.common_play.unlike` | Unlike the current track |
-| `ovos.common_play.likes` | Query liked tracks |
-
-### PHAL (optional)
-
-| Message | Purpose |
-|---|---|
-| `mycroft.phal.is_alive` | PHAL health |
-| `mycroft.phal.is_ready` | PHAL readiness |
-
-| Message | Purpose |
-|---|---|
-| `mycroft.volume.get` | Query volume |
-| `mycroft.volume.set` | Set volume |
-
-| Message | Purpose |
-|---|---|
-| `mycroft.volume.increase` | Volume up |
-| `mycroft.volume.decrease` | Volume down |
-| `mycroft.volume.mute` | Mute |
-| `mycroft.volume.unmute` | Unmute |
-
-## Running the tests
-
-The suite is **end-to-end**. It stands up a real `hivemind-core` master
-in-process and drives the real player plugin over a real `HiveMessageBusClient`
-(through [`hivescope`](https://github.com/JarbasHiveMind/hivescope)). It asserts
-that remote `play`, `pause`, and `stop` control commands round-trip from a
-satellite, through the deny-by-default ACL, to the player.
-
-**The media playback backend is mocked.** The embedded `ovos-media` daemon is
-disabled (`disable_media=True`), so no real media backend plugin loads and
-nothing touches an audio device or the network.
+Save the credentials once. Then play a file from a web address:
 
 ```bash
-pip install -e ".[test]"   # pulls hivescope + in-process hivemind-core ([e2e])
-pytest tests/
+hivemind-client --app media-player set-identity --key <access_key> --password <password> --host <player_ip> --port 5678 --siteid player
+python hivemind-player-ctl.py play "http://example.com/track.mp3"
 ```
 
-The heavyweight e2e hosts live in the `[e2e]` extra. `[test]` includes them plus
-the test runner. `hivescope` and `hivemind-core` are required test dependencies.
-The suite never `importorskip`s them.
+The script prints:
+
+```text
+Sending 'play' command for http://example.com/track.mp3...
+Command sent.
+```
+
+[Getting started](docs/getting-started.md) gives each step with its details.
+
+## Home Assistant
+
+[hivemind-homeassistant](https://github.com/JarbasHiveMind/hivemind-homeassistant) controls this player from Home Assistant. Select the device type `media_player` there.
 
 ## Documentation
 
-- [`docs/architecture.md`](docs/architecture.md): how the player protocol fits into
-  HiveMind.
-- [`docs/configuration.md`](docs/configuration.md): configuration reference.
-- [`docs/permissions.md`](docs/permissions.md): full permissions reference.
+| Page | What you get there |
+| :--- | :--- |
+| [Getting started](docs/getting-started.md) | Set up the player and a controller, then check that sound plays |
+| [Configuration](docs/configuration.md) | The plugin key, the `mycroft.conf` blocks, playback backends and container files |
+| [Control script](docs/control-script.md) | Each command and option of `hivemind-player-ctl.py` |
+| [Permissions](docs/permissions.md) | The message types that you can give to a client |
+| [Architecture](docs/architecture.md) | How a message goes from a client to the speaker and back |
+| [HiveMind community docs: Media Player](https://jarbashivemind.github.io/HiveMind-community-docs/integrations/media-player/) | The player in the context of a HiveMind mesh |
 
 ## License
 

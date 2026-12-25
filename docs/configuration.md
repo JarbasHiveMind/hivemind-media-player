@@ -1,28 +1,17 @@
 # Configuration
+<!-- agent-hint
+covers: the plugin config key, fixed behaviour, mycroft.conf blocks, install extras and container files
+source: hivemind_player_protocol/__init__.py, pyproject.toml, Dockerfile, docker_entrypoint.sh
+generated: no
+verify: python3 docs/check_examples.py
+see: getting-started.md, permissions.md
+-->
 
-## hivemind-core (`server.json`)
+This page shows what you can set, and what the player sets by itself. The player reads two files: `server.json` of `hivemind-core` and `mycroft.conf` of OpenVoiceOS.
 
-`~/.config/hivemind-core/server.json`:
+## Plugin key in server.json
 
-```json
-{
-  "agent_protocol": {
-    "module": "hivemind-player-agent-plugin",
-    "hivemind-player-agent-plugin": {}
-  }
-}
-```
-
-Audio/media configuration lives in `mycroft.conf`; the agent-plugin block is
-for the protocol itself. The plugin forces `enable_old_audioservice=False`
-process-wide (overriding any value already in `mycroft.conf`) — the embedded
-stack serves media exclusively through `ovos-media`, so the legacy
-`ovos-audio` AudioService is never loaded. The plugin accepts these optional
-keys:
-
-| Key | Default | Purpose |
-|---|---|---|
-| `disable_media` | `false` | Skip loading the embedded `ovos-media` daemon (for TTS-only deployments, or to mock playback). |
+The plugin reads its own block under `agent_protocol` in `~/.config/hivemind-core/server.json`:
 
 ```json
 {
@@ -35,9 +24,25 @@ keys:
 }
 ```
 
-## ovos-audio (`mycroft.conf`) — TTS only
+| Key | Default | Effect |
+| :--- | :--- | :--- |
+| `disable_media` | `false` | `true` starts the player without `ovos-media`. The device speaks, but it does not play media. |
 
-`~/.config/mycroft/mycroft.conf`:
+The network port is a setting of `hivemind-core`, not of this plugin.
+
+## What the player sets by itself
+
+- It sets `enable_old_audioservice` to `false` in its own process, whatever `mycroft.conf` says. The player does not load the backends under `Audio.backends`.
+- It accepts playback and speech messages from each session. A client session does not have to be `default`.
+- It loads `ovos-PHAL` when that package is installed. Without it, the log says `PHAL is not available`.
+
+## mycroft.conf
+
+The file is `~/.config/mycroft/mycroft.conf`. All its blocks are optional for the player.
+
+### Speech
+
+`tts.module` selects the text to speech plugin. The default is `ovos-tts-plugin-server`.
 
 ```json
 {
@@ -47,11 +52,9 @@ keys:
 }
 ```
 
-Any TTS plugin for OpenVoiceOS works here. `Audio.backends` is not read (the
-embedded `ovos-audio` never loads AudioService backends); playback
-configuration belongs under `media`, below.
+### Playback backends
 
-## ovos-media (`mycroft.conf`) — playback
+`ovos-media` loads each installed backend that controls local hardware. A `media` block changes the order and the names of the backends:
 
 ```json
 {
@@ -68,22 +71,34 @@ configuration belongs under `media`, below.
 }
 ```
 
-Any `opm.media.audio` / `opm.media.video` / `opm.media.web` backend plugin
-works here, declared under `media.audio_players` / `media.video_players` /
-`media.web_players` respectively, keyed by a local plugin name. Refer to
-[ovos-media's configuration reference](https://github.com/OpenVoiceOS/ovos-media/blob/dev/docs/configuration.md)
-for the full option set.
+For MPV, the module name is `ovos-media-audio-plugin-mpv`. A backend that controls a remote device loads only when you declare it. The player needs `ovos-media` below version 3. The [ovos-media configuration reference](https://github.com/OpenVoiceOS/ovos-media/blob/2.4.5a2/docs/configuration.md) of a 2.x release lists the other `media` keys. The player overrides `validate_source`.
 
-## Docker
+### Volume and hardware
 
-A `docker-compose.yml` and `Dockerfile` are included for containerized deployment.
-Copy `.env.example` to `.env`, fill in the values, then:
+`ovos-PHAL` loads each installed PHAL plugin. To stop one, set `enabled` to `false` in its block under `PHAL`.
+
+For volume control on Linux with ALSA, install the ALSA development headers. Then install the plugin in the environment of the player:
 
 ```bash
-docker compose up -d
+uv pip install --prerelease=allow ovos-phal-plugin-alsa
 ```
 
-The container exposes port `5678` for HiveMind connections.
+The ALSA plugin obeys a volume message only when the session of the message is `default`. See [Permissions](permissions.md#volume).
+
+## Install extras
+
+| Extra | Packages |
+| :--- | :--- |
+| `extras` | `ovos-media-plugin-vlc`, `ovos-phal` |
+
+The `e2e` and `test` extras are for the test suite.
+
+The player needs `ovos-plugin-manager` below version 3. The 1.x releases of `ovos-media-plugin-vlc` need version 3, so the installer must select an earlier release.
+
+## Container files
+
+The repository has a `Dockerfile` and a `docker-compose.yml`. The `Dockerfile` does not install `hivemind-core`, but its entry point script runs `hivemind-core listen`. Thus the image cannot start the server as it is. Use the install on [Getting started](getting-started.md).
 
 ---
-[← Architecture](architecture.md) · [Home](../README.md) · [Permissions →](permissions.md)
+
+[← Getting started](getting-started.md) · [Home](index.md) · [Next →](control-script.md)
