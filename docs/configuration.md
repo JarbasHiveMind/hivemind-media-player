@@ -1,7 +1,7 @@
 # Configuration
 <!-- agent-hint
 covers: the plugin config key, fixed behaviour, mycroft.conf blocks, install extras and container files
-source: hivemind_player_protocol/__init__.py, pyproject.toml, Dockerfile, docker_entrypoint.sh
+source: hivemind_player_protocol/__init__.py, pyproject.toml, Dockerfile, docker_entrypoint.sh, server.json.example
 generated: no
 verify: python3 docs/check_examples.py
 see: getting-started.md, permissions.md
@@ -99,7 +99,9 @@ The player needs `ovos-plugin-manager` 3. A playback backend must be a release f
 
 ## Container files
 
-The repository has a `Dockerfile` and a `docker-compose.yml`. The `Dockerfile` does not install `hivemind-core`, but its entry point script runs `hivemind-core listen`. Thus the image cannot start the server as it is. Use the install on [Getting started](getting-started.md).
+The repository has a `Dockerfile` and a `docker-compose.yml`. The image has `hivemind-core`, the player with VLC, the HTTP protocol plugin and the Redis database plugin. Its entry point script runs `hivemind-core listen`.
+
+The image has a copy of `server.json.example` as its `server.json`. That file listens on port 5778 for WebSocket and on port 5779 for HTTP, and it needs a Redis server. To use your own file, mount a folder that contains `server.json` at `/home/hivemind/.config/hivemind-core`.
 
 ---
 
