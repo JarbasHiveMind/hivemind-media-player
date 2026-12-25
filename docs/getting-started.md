@@ -40,7 +40,7 @@ For MPV in place of VLC, install the `mpv` program. Then run these commands in p
 ```bash
 uv venv
 source .venv/bin/activate
-uv pip install --prerelease=allow hivemind-core hivemind-player-protocol "ovos-media-plugin-mpv>=2.0.1a3"
+uv pip install --prerelease=allow hivemind-core hivemind-player-protocol "ovos-media-plugin-mpv>=2.0.0a1"
 ```
 
 The player needs `ovos-plugin-manager` 3. The version range selects a backend release for it.

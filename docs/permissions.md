@@ -60,7 +60,7 @@ A `cork` pause has no time limit. If the player speaks or plays a queued sound d
 
 ## Queries
 
-The answer goes only to the client that asked. The player sends no state events by itself, so a controller must ask.
+The answer to a query goes only to the client that asked. The player also sends `ovos.common_play.status.response` with no request: when the track or the player state changes, it goes to the client that sent the `ovos.common_play.play` of the current playback. Other clients get no state events, so they must ask.
 
 | Message | Answer |
 | :--- | :--- |

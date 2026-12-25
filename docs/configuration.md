@@ -95,7 +95,7 @@ The ALSA plugin obeys a volume message only when the session of the message is `
 
 The `e2e` and `test` extras are for the test suite.
 
-The player needs `ovos-plugin-manager` 3. A playback backend must be a release for that version: `ovos-media-plugin-vlc` 1.0.0a1 or later, or `ovos-media-plugin-mpv` 2.0.1a3 or later. The server must be `hivemind-core` 5.4.23a1 or later.
+The player needs `ovos-plugin-manager` 3. A playback backend must be a release for that version: `ovos-media-plugin-vlc` 1.0.0a1 or later, or `ovos-media-plugin-mpv` 2.0.0a1 or later. The server must be `hivemind-core` 5.4.23a1 or later.
 
 ## Container files
 
