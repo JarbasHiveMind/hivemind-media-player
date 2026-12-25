@@ -8,7 +8,7 @@ description = "HiveMind media player agent protocol"
 readme = "README.md"
 authors = [{ name = "jarbasAI", email = "jarbasai@mailfence.com" }]
 license = "Apache-2.0"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dynamic = ["version"]
 dependencies = [
     # The whole stack rides the ovos-bus-client 2.x line (HiveMind core 4.6.x
@@ -19,8 +19,9 @@ dependencies = [
     # stable 1.2.0 still caps <2.0.0. Prerelease floor so pip resolves the 2.x line.
     "ovos-audio>=1.2.2a1",
     # the embedded media daemon (OCP-native, replaces the legacy OCP/audio
-    # stack that used to be embedded here).
-    "ovos-media>=2.2.2a1,<3.0.0",
+    # stack that used to be embedded here). Releases before 4.2.9a1 send a
+    # malformed stop topic, and ovos-spec-tools refuses it.
+    "ovos-media>=4.2.9a1,<5.0.0",
     "ovos-tts-plugin-server",
     # 1.0.x is the proven-working line against current hivemind-core (4.13.18a1
     # needs bus-client 1.0.x); the stale <1.0.0 cap blocked that resolution.
@@ -29,16 +30,12 @@ dependencies = [
     # the runtime needs the same plugin host, so pin its prerelease floor too
     # — otherwise pip can only see stale, capped versions.
     "hivemind-plugin-manager>=0.9.0a7",
-    # ovos-media pulls ovos-plugin-manager with a loose floor; stable 2.2.0
-    # still caps ovos-bus-client<2.0.0, so pip backtracks onto old capped
-    # versions. 2.6.1a1 relaxed it to <3.0.0 — pin the prerelease floor to
-    # guide resolution onto the bus-client 2.x line (until opm cuts a stable
-    # 2.x release).
-    "ovos-plugin-manager>=2.11.6a1,<3.0.0",
+    # 3.1.0a1 has the MediaBackend class that ovos-media 4 needs.
+    "ovos-plugin-manager>=3.1.0a1,<4.0.0",
     # ovos-workshop's bus-client-2.x compat is in the 8.x prerelease line
     # (stable 2.4–3.1 cap ovos-bus-client<2.0.0); pulled transitively with a
     # loose floor, so pin it onto the 2.x line.
-    "ovos-workshop>=8.2.1a1,<9.0.0",
+    "ovos-workshop>=8.2.1a1,<10.0.0",
     # hivemind-plugin-manager requires a prerelease json-database; without this
     # explicit floor pip can only see a stale, capped stable release. The
     # floor is the prerelease opt-in; no --pre needed.
@@ -62,15 +59,10 @@ extras = [
 # runner, and are wired in CI via the shared build-tests `[e2e]` install.
 e2e = [
     # in-process HiveMind topology simulator; also supplies hivemind-core (the
-    # host that loads this plugin, so client installs never drag in the full
-    # hub), keeping it out of the runtime deps.
+    # host that loads this plugin), so client installs never pull the server.
     "hivescope>=0.7.2a1",
-    # The e2e suite needs hivemind-core's policy-admission chain (the ACL
-    # `hive.policy.denied` notification) AND the agent-bus forward-injection
-    # fix, both present in the proven-working 4.13.18a1 line. hivescope only
-    # requires >=4.0, so pin the floor here, otherwise pip backtracks onto a
-    # broken core.
-    "hivemind-core>=4.13.18a1",
+    # 5.4.23a1 is the first release that accepts ovos-plugin-manager 3.
+    "hivemind-core>=5.4.23a1",
     # hivemind-core's current line pulls its client store + db/agent backend
     # plugins from prerelease lines; floor each so the resolver opts into the
     # prereleases (no --pre). Without these floors pip backtracks off a usable
