@@ -31,13 +31,15 @@ uv pip install --prerelease=allow hivemind-core "hivemind-player-protocol[extras
 
 `--prerelease=allow` is necessary because each release of `hivemind-player-protocol` is a prerelease, and it needs prereleases of other packages.
 
-For MPV in place of VLC, install the `mpv` program. Then install these packages:
+For MPV in place of VLC, install the `mpv` program. Then run these commands in place of the VLC commands:
 
 ```bash
+uv venv
+source .venv/bin/activate
 uv pip install --prerelease=allow hivemind-core hivemind-player-protocol "ovos-media-plugin-mpv>=1.0.3a1,<2.0.0"
 ```
 
-The upper limit is necessary. The player needs `ovos-plugin-manager` below version 3, and `ovos-media-plugin-mpv` 2.x needs version 3.
+The player needs `ovos-plugin-manager` below version 3, and `ovos-media-plugin-mpv` 2.x needs version 3. The version range selects a 1.x release, which accepts a version below 3.
 
 ## 2. Load the player in the server
 

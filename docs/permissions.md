@@ -71,7 +71,6 @@ The answer goes only to the client that asked. The player sends no state events 
 | `ovos.common_play.disambiguation` | The candidates for the current queue |
 | `ovos.common_play.likes` | The liked songs |
 | `ovos.common_play.SEI.get` | The stream extractors that the player has |
-| `opm.audio.query` | The loaded audio backends |
 
 ## Speech and sounds
 
@@ -80,11 +79,13 @@ The answer goes only to the client that asked. The player sends no state events 
 | Message | Effect | Data |
 | :--- | :--- | :--- |
 | `speak` | Speaks a text | `utterance` |
-| `mycroft.audio.queue` | Plays a sound after the speech in the queue | `uri` |
-| `mycroft.audio.play_sound` | Plays a sound immediately | `uri` |
+| `mycroft.audio.queue` | Plays a sound after the speech in the queue | `uri`: the path of a file on the player, or `binary_data`: the audio as hexadecimal text |
+| `mycroft.audio.play_sound` | Plays a sound immediately | `uri`: the path of a file on the player, or `binary_data`: the audio as hexadecimal text |
 | `mycroft.audio.speak.status` | Asks if the player speaks | |
 | `mycroft.audio.speech.stop` | Stops the speech | |
 | `mycroft.stop` | Stops speech and playback | |
+
+For `mycroft.audio.queue` and `mycroft.audio.play_sound`, a `uri` cannot be a web address. The player drops the message and writes a warning to its log. With `binary_data`, set `audio_ext` to the file extension. The default is `wav`.
 
 ## Readiness
 
