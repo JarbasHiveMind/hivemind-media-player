@@ -58,7 +58,7 @@ check("bus events",
       sorted(code(r[0])[0] for r in rows("docs/architecture.md", "Event")), events)
 
 # extras
-extras = {"extras": sorted(project["optional-dependencies"]["extras"])}
+extras = {"extras": sorted(re.split("[<>=!~]", r)[0] for r in project["optional-dependencies"]["extras"])}
 check("extras",
       {code(r[0])[0]: sorted(code(r[1])) for r in rows("docs/configuration.md", "Extra")}, extras)
 

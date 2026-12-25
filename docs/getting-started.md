@@ -19,6 +19,8 @@ The player runs `hivemind-core` with this plugin. A `hivemind-core` loads one ag
 
 ## 1. Install the player
 
+The player needs Python 3.11 or later.
+
 Choose a playback backend. Without a backend the player speaks, but it cannot play media.
 
 Speech also needs an audio program of the system, for example `play` from SoX or `pw-play` from PipeWire. Install one with the package manager of your system.
@@ -38,10 +40,10 @@ For MPV in place of VLC, install the `mpv` program. Then run these commands in p
 ```bash
 uv venv
 source .venv/bin/activate
-uv pip install --prerelease=allow hivemind-core hivemind-player-protocol "ovos-media-plugin-mpv>=1.0.3a1,<2.0.0"
+uv pip install --prerelease=allow hivemind-core hivemind-player-protocol "ovos-media-plugin-mpv>=2.0.1a3"
 ```
 
-The player needs `ovos-plugin-manager` below version 3, and `ovos-media-plugin-mpv` 2.x needs version 3. The version range selects a 1.x release, which accepts a version below 3.
+The player needs `ovos-plugin-manager` 3. The version range selects a backend release for it.
 
 ## 2. Load the player in the server
 

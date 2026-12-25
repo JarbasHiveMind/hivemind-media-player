@@ -71,7 +71,7 @@ The file is `~/.config/mycroft/mycroft.conf`. All its blocks are optional for th
 }
 ```
 
-For MPV, the module name is `ovos-media-audio-plugin-mpv`. A backend that controls a remote device loads only when you declare it. The player needs `ovos-media` below version 3. The [ovos-media configuration reference](https://github.com/OpenVoiceOS/ovos-media/blob/2.4.5a2/docs/configuration.md) of a 2.x release lists the other `media` keys. The player overrides `validate_source`.
+For MPV, the module name is `ovos-media-audio-plugin-mpv`. A backend that controls a remote device loads only when you declare it. The player needs `ovos-media` 4. The [ovos-media configuration reference](https://github.com/OpenVoiceOS/ovos-media/blob/dev/docs/configuration.md) lists the other `media` keys. The player overrides `validate_source`.
 
 ### Volume and hardware
 
@@ -95,7 +95,7 @@ The ALSA plugin obeys a volume message only when the session of the message is `
 
 The `e2e` and `test` extras are for the test suite.
 
-The player needs `ovos-plugin-manager` below version 3. The 1.x releases of `ovos-media-plugin-vlc` need version 3, so the installer must select an earlier release.
+The player needs `ovos-plugin-manager` 3. A playback backend must be a release for that version: `ovos-media-plugin-vlc` 1.0.0a1 or later, or `ovos-media-plugin-mpv` 2.0.1a3 or later. The server must be `hivemind-core` 5.4.23a1 or later.
 
 ## Container files
 
