@@ -1,60 +1,53 @@
-# Getting started, from scratch
+# Getting started
+<!-- agent-hint
+covers: full setup of the player and of one controller, with a check that sound plays
+source: hivemind_player_protocol/__init__.py, pyproject.toml, hivemind-player-ctl.py
+generated: no
+verify: python3 docs/check_examples.py
+see: configuration.md, permissions.md
+-->
 
-This is for someone who has never touched HiveMind or OVOS before and
-wants to turn a spare device (a Raspberry Pi, an old laptop, a mini PC)
-into a networked speaker that other things can send audio and TTS to.
+This page sets up one player and one controller. At the end, a command from the controller plays sound on the player.
 
-## What this actually is
+## What you need
 
-There is no external account to sign up for. `hivemind-media-player`
-is not a voice assistant you talk to — it never answers questions. It is
-a **remote-controlled speaker**. Something else (Home Assistant, Music
-Assistant, a script, another OVOS device) sends it standard OCP ("Open
-Voice OS Common Play") commands — play this URL, pause, next track,
-set the volume — over an encrypted HiveMind connection, and this device
-plays the audio out of its speakers.
+- **The player.** A computer with a speaker, for example a Raspberry Pi or an old laptop.
+- **The controller.** A computer that sends the commands. It can be the same computer.
+- **A network** between the two.
 
-Two processes run on the player device:
+The player runs `hivemind-core` with this plugin. A `hivemind-core` loads one agent protocol, so a server that loads the player does not run skills. If a computer already runs a `hivemind-core` for other work, use a second computer for the player.
 
-- `hivemind-core`, a second, independent HiveMind hub dedicated to this
-  player. It is not the same hub your voice assistant satellites talk
-  to — it is a small, separate hub whose only job is to receive OCP
-  commands and hand them to the player.
-- `HiveMindPlayerProtocol` (from this repo, packaged as
-  `hivemind-player-agent-plugin`), running inside that hub. It embeds
-  `ovos-media`, which does the actual playback; `ovos-audio` is also
-  embedded, but only for TTS.
+## 1. Install the player
 
-The reference deployment (this project's demo box) runs it in Docker,
-listening on host port 5680, with its own isolated identity — it does
-not share client credentials with any other HiveMind hub on the same
-machine.
+The player needs Python 3.11 or later.
 
-## 1. Install
+Choose a playback backend. Without a backend the player speaks, but it cannot play media.
 
-Docker (recommended — you get a working `mpv`/`vlc` playback stack for
-free):
+Speech also needs an audio program of the system, for example `play` from SoX or `pw-play` from PipeWire. Install one with the package manager of your system.
+
+For VLC, install the VLC program with the package manager of your system. Then install the server and the player with the `extras` group:
 
 ```bash
-git clone https://github.com/JarbasHiveMind/hivemind-media-player
-cd hivemind-media-player
-docker compose up -d
+uv venv
+source .venv/bin/activate
+uv pip install --prerelease=allow hivemind-core "hivemind-player-protocol[extras]"
 ```
 
-Check `docker-compose.yml` before running it — the HiveMind port
-(`5678` inside the container) is what you map to a host port. If you
-already run a HiveMind hub on the default `5678`, map this one to a
-different host port (the demo deployment uses `5680:5678`) so the two
-hubs don't collide.
+`--prerelease=allow` is necessary because each release of `hivemind-player-protocol` is a prerelease, and it needs prereleases of other packages.
 
-From source, without Docker: see the [main README](../README.md#install)
-— you need `ovos-media` and this plugin installed on the device with real
-speakers attached (or a null audio sink, see below).
+For MPV in place of VLC, install the `mpv` program. Then run these commands in place of the VLC commands:
 
-## 2. Configure the two files
+```bash
+uv venv
+source .venv/bin/activate
+uv pip install --prerelease=allow hivemind-core hivemind-player-protocol "ovos-media-plugin-mpv>=2.0.0a1"
+```
 
-**`~/.config/hivemind-core/server.json`** tells this hub to load the
-player agent instead of a normal HiveMind agent:
+The player needs `ovos-plugin-manager` 3. The version range selects a backend release for it.
+
+## 2. Load the player in the server
+
+Put this block in `~/.config/hivemind-core/server.json`. The server uses its defaults for the keys that the file does not have.
 
 ```json
 {
@@ -65,103 +58,85 @@ player agent instead of a normal HiveMind agent:
 }
 ```
 
-**`~/.config/mycroft/mycroft.conf`** configures the TTS engine (read by the
-embedded `ovos-audio`) and the `"media"` block that `ovos-media` reads for
-its playback backends, declared under `media.audio_players` (and
-`media.video_players` / `media.web_players` for those media types) keyed
-by a local plugin name. See [configuration.md](configuration.md) for the
-full reference. If the device is headless (no physical speakers, e.g. a
-server or a container without real audio hardware), point playback at a
-null sink instead of a real one — for example, an `ovos-media-audio-plugin-vlc`
-entry with `--aout=dummy` in its own plugin config, or a system
-`pulseaudio` with a `module-null-sink` loaded. Without a working audio
-output — real or null — playback commands will still be accepted but
-nothing will actually play, and the backend may error out trying to open
-a device that doesn't exist.
+You do not need a `mycroft.conf` file. The default TTS engine is `ovos-tts-plugin-server`, which sends the text to a public server. Each installed playback backend that controls local hardware loads with no configuration. [Configuration](configuration.md) shows how to change both.
 
-In Docker, if you don't need to actually hear anything (testing the
-protocol only), the base image's null-audio backend configuration already
-gives you silent-but-successful playback.
+## 3. Add a client
 
-## 3. Create a client credential and grant permissions
-
-This is the step almost everyone forgets, and the symptom is silent:
-commands are accepted by the hub but nothing happens on the player.
-
-On the player device:
+A client can send no message type until you give it one. Give each type that the controller sends:
 
 ```bash
-hivemind-core add-client
-# note the Access Key, Password, and Node ID printed
+hivemind-core add-client --allow ovos.common_play.play --allow ovos.common_play.pause --allow ovos.common_play.resume --allow ovos.common_play.stop --allow ovos.common_play.status --allow speak
 ```
 
-Now whitelist the message types the controller is going to send. A
-freshly added client can send **nothing** until you do this:
+The command prints the Node ID, the Access Key and the Password. Keep the Password secret.
+
+To give more types to a client later, use its Node ID. This example uses Node ID 3:
 
 ```bash
-# replace 3 with the Node ID from add-client
-hivemind-core allow-msg "ovos.common_play.play" 3
-hivemind-core allow-msg "ovos.common_play.pause" 3
-hivemind-core allow-msg "ovos.common_play.resume" 3
-hivemind-core allow-msg "ovos.common_play.stop" 3
-hivemind-core allow-msg "ovos.common_play.next" 3
-hivemind-core allow-msg "ovos.common_play.previous" 3
-hivemind-core allow-msg "speak" 3
+hivemind-core allow-msg ovos.common_play.next ovos.common_play.previous 3
 ```
 
-See [permissions.md](permissions.md) for the complete list (volume
-control, queueing, shuffle/repeat, etc.) — add only what your controller
-actually needs.
+[Permissions](permissions.md) has the full list.
 
-## 4. Point a controller at it
-
-On whatever machine will send commands, set its HiveMind identity to
-this player's hub:
+## 4. Start the server
 
 ```bash
-hivemind-client set-identity \
-  --key <access_key> --password <password> \
-  --host <player_device_ip> --port 5680 --siteid player
+hivemind-core listen
 ```
 
-(Port `5680` matches the demo deployment's host mapping — use whatever
-port you actually exposed.)
+The server listens for WebSocket connections on port 5678.
 
-## 5. Verify a round trip
+## 5. Set up the controller
 
-Start the hub if it isn't already running (`hivemind-core listen`, or
-`docker compose up -d` if using Docker), then:
+On the controller, install the client library and get this repository:
 
 ```bash
-python hivemind-player-ctl.py play "http://example.com/audio/track.mp3"
+uv venv
+source .venv/bin/activate
+uv pip install --prerelease=allow hivemind-bus-client
+git clone https://github.com/JarbasHiveMind/hivemind-media-player
+cd hivemind-media-player
 ```
 
-Expected: the hub logs the incoming `ovos.common_play.play`, hands it to
-`HiveMindPlayerProtocol`, which forwards it to the embedded `ovos-media`
-daemon; the configured backend starts playing; you hear audio (or, on a
-null sink, see the process start playing with no sound).
-`hivemind-player-ctl.py pause` / `resume` / `next` should then behave as
-expected.
+Save the credentials. The control script reads the identity of the application `media-player`, so give that name with `--app`:
 
-If nothing happens: check `docker logs` (or the process's stdout) for a
-message about a denied message type — that means step 3's `allow-msg`
-was skipped or targeted the wrong Node ID.
+```bash
+hivemind-client --app media-player set-identity --key <access_key> --password <password> --host <player_ip> --port 5678 --siteid player
+```
 
-## The admin panel
+## 6. Check that sound plays
 
-HiveMind hubs that expose an admin web UI show a sign-in screen like this
-(from the project's reference deployment):
+```bash
+python hivemind-player-ctl.py play "http://example.com/track.mp3"
+```
 
-![HiveMind admin panel sign-in screen](img/admin-panel-login.png)
+The script prints:
 
-This session had no admin credentials for that instance, so this
-screenshot stops at the login screen — it was not guessed or bypassed.
-Once signed in, the panel lists connected clients, which is where you'd
-confirm this player device shows up after `add-client`.
+```text
+Sending 'play' command for http://example.com/track.mp3...
+Command sent.
+```
 
-## Related
+The player then plays the file. Use the address of a real audio file. Then try the other commands:
 
-- [Architecture](architecture.md)
-- [Configuration reference](configuration.md)
-- [Permissions reference](permissions.md)
-- [Home Assistant / Music Assistant integration](../README.md#home-assistant--music-assistant-integration)
+```bash
+python hivemind-player-ctl.py pause
+python hivemind-player-ctl.py resume
+```
+
+To check speech, send a `speak` message with the client library:
+
+```bash
+hivemind-client --app media-player send-mycroft --msg speak --payload '{"utterance": "hello"}'
+```
+
+## If there is no sound
+
+- **The client has no grant.** `hivemind-core` refuses the message and sends `hive.policy.denied` to the client. The control script does not show it. Give the type with `hivemind-core allow-msg`.
+- **No playback backend.** The log of the player says that no audio backends loaded. Install a backend as in step 1.
+- **No program for speech.** The log of the player says `No playback functionality available`. Install SoX or PipeWire with the package manager of your system.
+- **No audio device.** The computer must have a working audio output. A server with no sound card needs a virtual output, for example the PulseAudio `module-null-sink`.
+
+---
+
+[Home](index.md) · [Next →](configuration.md)

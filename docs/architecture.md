@@ -1,58 +1,71 @@
 # Architecture
+<!-- agent-hint
+covers: startup of the plugin, the internal bus, routing to clients, sessions and questions
+source: hivemind_player_protocol/__init__.py, pyproject.toml
+generated: no
+verify: python3 docs/check_examples.py
+see: permissions.md
+-->
 
-## Where this plugin fits
+This page shows how a message goes from a client to the speaker, and how an answer goes back.
 
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant H as hivemind-core
+    participant B as Internal bus
+    participant M as ovos-media
+    C->>H: ovos.common_play.status
+    H->>H: check the grant and set the session
+    H->>B: message with source = client
+    B->>M: handler
+    M->>B: response with destination = client
+    B->>H: player plugin selects the client
+    H->>C: ovos.common_play.status.response
 ```
-remote controller                  player device
-(HA, ctl script, …)
-        |
-        | HiveMind encrypted WebSocket
-        |
-   hivemind-core  <---------  HiveMindPlayerProtocol (this package)
-        |                               |
-        |                          ovos-media (OCP, playback, VLC/MPV)
-        |                          ovos-audio (TTS only)
-        |                        ovos-PHAL (optional)
-```
 
-`HiveMindPlayerProtocol` is loaded by `hivemind-core` as the
-`hivemind.agent.protocol` plugin. It owns:
+## Startup
 
-1. **Local playback**: it embeds `ovos_media.service.MediaService` for OCP
-   playback and initializes `ovos_audio.service.PlaybackService` for TTS only,
-   plus optionally `ovos_PHAL.service.PHAL`, all on the device's internal
-   `FakeBus`.
-2. **Downstream dispatch**: when `hivemind-core` forwards an inbound
-   `hive.send.downstream` bus event, the protocol routes the payload to the
-   correct peer. PROPAGATE and BROADCAST fan out. Targeted messages go to their peer.
-3. **Response routing with client isolation**: internal bus messages whose
-   `context["destination"]` matches a connected HiveMind peer get wrapped as
-   `HiveMessageType.BUS` messages and forwarded to that peer only.
+`hivemind-core` loads the class `HiveMindPlayerProtocol` through the entry point `hivemind-player-agent-plugin` of the group `hivemind.agent.protocol`. The class then does these steps:
 
-## What this plugin does NOT do
+1. It reads `disable_media` from its block in `server.json`.
+2. It sets `enable_old_audioservice` to `false`.
+3. It makes the `ovos-audio` `PlaybackService`, which the player uses for speech and sounds.
+4. It makes and starts the `ovos-media` `MediaService`, unless `disable_media` is `true`.
+5. It subscribes to two events on the internal bus.
+6. It loads `ovos-PHAL` when that package is installed.
 
-- **Natural-language answering**: `natural_language_query` yields only the
-  end-of-query `None` sentinel. If a satellite sends a QUERY message, `hivemind-core`
-  gets an empty answer and may escalate upstream.
-- **Upstream forwarding**: handled by `hivemind-core`'s slave/upstream protocol.
-- **Authentication, ACL, policy**: `hivemind-core`'s responsibility.
+All parts run in the process of `hivemind-core`. They share one internal bus, an in-process `FakeBus`. No OVOS messagebus server is necessary.
 
-## Internal bus
+## Bus events that the plugin handles
 
-The protocol uses a `FakeBus` (an in-process event emitter) rather than a real
-WebSocket bus. `ovos-media`, `ovos-audio`, and PHAL are wired to this FakeBus at
-startup. `hivemind-core` forwards all OCP messages onto the FakeBus, where the
-embedded media daemon consumes them.
+| Event | What the plugin does |
+| :--- | :--- |
+| `message` | Sends a message of the internal bus to the clients that its destination names |
+| `hive.send.downstream` | Sends a HiveMessage that a component on the device asks for |
 
-## Plugin lifecycle
+### Answers to clients
 
-1. `hivemind-core` reads `agent_protocol.module = "hivemind-player-agent-plugin"`.
-2. `AgentProtocolFactory.create(...)` instantiates `HiveMindPlayerProtocol`.
-3. `__post_init__` creates the TTS-only `PlaybackService`, embeds and starts
-   `MediaService` (unless `disable_media`), optionally starts PHAL, and
-   registers the two FakeBus handlers.
-4. The protocol is purely event-driven from that point. It reacts to FakeBus events
-   and dispatches HiveMessages to peers.
+The plugin reads `destination` in the message context. It sends the message to each connected client that the destination names, and it sets `source` to `hive`. Other clients do not get it.
+
+The plugin does not send a message whose `source` names a connected client. Such a message is a request, not an answer.
+
+### `hive.send.downstream`
+
+The message data has `msg_type`, `payload` and `peer`.
+
+- `propagate` and `broadcast` go to all connected clients.
+- `escalate` does nothing here.
+- Each other type goes to `peer`. When that client is not connected, the plugin emits `hive.client.send.error`.
+
+## Sessions
+
+`hivemind-core` gives each client that is not an admin its own session. The player is one device, so `ovos-media` and `ovos-audio` run with `validate_source` set to `false`. They act on each session that passes the grants.
+
+## Questions
+
+The player answers no natural language question. Its `natural_language_query` method returns only the end marker. `hivemind-core` calls it for a `QUERY` or a `CASCADE`. For a `QUERY` with no upstream node, the client gets `hive.query.timeout` with the error `no_answer`. With an upstream node, `hivemind-core` sends the query there.
 
 ---
-[Home](../README.md) · [Configuration →](configuration.md)
+
+[← Permissions](permissions.md) · [Home](index.md)
