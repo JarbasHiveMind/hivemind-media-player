@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.5a2](https://github.com/JarbasHiveMind/hivemind-media-player/tree/0.1.5a2) (2026-12-25)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-media-player/compare/0.1.5a1...0.1.5a2)
+
+**Merged pull requests:**
+
+- docs: rewrite the README and add a docs folder [\#23](https://github.com/JarbasHiveMind/hivemind-media-player/pull/23) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.1.5a1](https://github.com/JarbasHiveMind/hivemind-media-player/tree/0.1.5a1) (2026-12-25)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-media-player/compare/0.1.4a1...0.1.5a1)
