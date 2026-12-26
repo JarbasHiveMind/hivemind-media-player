@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.7a1](https://github.com/JarbasHiveMind/hivemind-media-player/tree/0.1.7a1) (2026-12-26)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-media-player/compare/0.1.6a1...0.1.7a1)
+
+**Merged pull requests:**
+
+- fix: repair docker-compose.yml and keep Redis off the network [\#26](https://github.com/JarbasHiveMind/hivemind-media-player/pull/26) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.1.6a1](https://github.com/JarbasHiveMind/hivemind-media-player/tree/0.1.6a1) (2026-12-25)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-media-player/compare/0.1.5a2...0.1.6a1)
