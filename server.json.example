@@ -22,7 +22,7 @@
       "hivemind-redis-db-plugin": {
         "name": "clients",
         "subfolder": "hivemind-core",
-        "host": "0.0.0.0",
+        "host": "hivemind_redis",
         "port": 6379
       }
     },

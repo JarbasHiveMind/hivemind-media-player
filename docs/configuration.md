@@ -1,7 +1,7 @@
 # Configuration
 <!-- agent-hint
 covers: the plugin config key, fixed behaviour, mycroft.conf blocks, install extras and container files
-source: hivemind_player_protocol/__init__.py, pyproject.toml, Dockerfile, docker_entrypoint.sh, server.json.example
+source: hivemind_player_protocol/__init__.py, pyproject.toml, Dockerfile, docker_entrypoint.sh, server.json.example, docker-compose.yml, .env.example
 generated: no
 verify: python3 docs/check_examples.py
 see: getting-started.md, permissions.md
@@ -101,9 +101,26 @@ The player needs `ovos-plugin-manager` 3. A playback backend must be a release f
 
 The repository has a `Dockerfile` and a `docker-compose.yml`. The image has `hivemind-core`, the player with VLC, the HTTP protocol plugin and the Redis database plugin. Its entry point script runs `hivemind-core listen`.
 
-The image has a copy of `server.json.example` as its `server.json`. That file listens on port 5778 for WebSocket and on port 5779 for HTTP. It looks for Redis at `0.0.0.0:6379`, which is the container itself, so the server does not find a Redis server in another container. To use your own file, mount a folder that contains `server.json` at `/home/hivemind/.config/hivemind-core`. The file from [Getting started](getting-started.md) needs no Redis server and listens on port 5678.
+`docker-compose.yml` starts the player and a Redis server for its client database. The Redis server has no published port. Make the folders and the two settings files before the first start:
 
-`docker-compose.yml` does not agree with `server.json.example`: it publishes the container ports 5678 and 5679, and its Redis server has the host name `hivemind_redis`. Do not use the two files together as they are.
+```bash
+mkdir -p ~/.config/mycroft ~/.config/hivemind-player/identity ~/.local/state/hivemind-player
+cp server.json.example ~/.config/hivemind-player/server.json
+cp .env.example .env
+docker compose up -d --build
+```
+
+The player listens on port 5778 for WebSocket and on port 5779 for HTTP. `.env` sets the folders and the two ports of the host. The user in the container has the user ID 1000 and must be able to write to the folders. On a host where your user ID is not 1000, the player cannot use your audio session.
+
+`~/.config/hivemind-player/identity` holds the key of the server. Keep it: a client refuses a server whose key changed.
+
+Add a client in the container, and use port 5778 when you set up the controller:
+
+```bash
+docker exec hivemind_media_player hivemind-core add-client --allow ovos.common_play.play --allow ovos.common_play.pause --allow ovos.common_play.resume --allow ovos.common_play.stop --allow ovos.common_play.status --allow speak
+```
+
+To run the image without Redis, mount a folder that contains the `server.json` from [Getting started](getting-started.md) at `/home/hivemind/.config/hivemind-core`. That server listens on port 5678 for WebSocket and on port 5679 for HTTP. Its clients and its key are in the container, and they go away with it. The `server.json` in the image needs a Redis server with the host name `hivemind_redis`.
 
 ---
 
