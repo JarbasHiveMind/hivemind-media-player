@@ -40,7 +40,7 @@ RUN chmod +x /usr/local/bin/entrypoint.sh
 # package needs a prerelease floor here.
 RUN pip3 --no-cache-dir install "/tmp/hivemind-player-protocol[extras]" \
     "hivemind-core>=5.4.23a1" "hivemind-redis-database>=0.2.0a1" "hivemind-http-protocol>=0.0.25a2" ahocorasick-ner \
-  && mkdir -p ${HOME}/.config/{hivemind,hivemind-core} ${HOME}/.local/{hivemind,share/hivemind,state/hivemind,state/mycroft}
+  && mkdir -p ${HOME}/.config/{hivemind/hivemind-core,hivemind-core} ${HOME}/.local/{hivemind,share/hivemind,state/hivemind,state/mycroft}
 
 ENTRYPOINT ["/bin/bash", "/usr/local/bin/entrypoint.sh"]
 

@@ -80,7 +80,7 @@ jobs:
 
       - name: Start docker-compose.yml as docs/configuration.md says
         run: |
-          mkdir -p ~/.config/mycroft ~/.config/hivemind-player ~/.local/state/hivemind-player "$RUNNER_TEMP/run/pulse"
+          mkdir -p ~/.config/mycroft ~/.config/hivemind-player/identity ~/.local/state/hivemind-player "$RUNNER_TEMP/run/pulse"
           cp server.json.example ~/.config/hivemind-player/server.json
           chmod -R a+rwX ~/.config/mycroft ~/.config/hivemind-player ~/.local/state/hivemind-player
           sed "s|^XDG_RUNTIME_DIR=.*|XDG_RUNTIME_DIR=$RUNNER_TEMP/run|" .env.example > .env

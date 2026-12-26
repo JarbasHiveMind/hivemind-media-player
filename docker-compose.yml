@@ -34,6 +34,8 @@ services:
       - ${XDG_RUNTIME_DIR}/pulse:${XDG_RUNTIME_DIR}/pulse:ro
       - ${OVOS_CONFIG_FOLDER}:/home/${HIVEMIND_USER}/.config/mycroft
       - ${HIVEMIND_PLAYER_CONFIG_FOLDER}:/home/${HIVEMIND_USER}/.config/hivemind-core:z
+      # The key of the server. A client refuses a server whose key changed.
+      - ${HIVEMIND_PLAYER_CONFIG_FOLDER}/identity:/home/${HIVEMIND_USER}/.config/hivemind/hivemind-core:z
       - ${HIVEMIND_STATE_FOLDER}:/home/${HIVEMIND_USER}/.local/state/hivemind
     ports:
       - ${HIVEMIND_PLAYER_WS_PORT}:5778

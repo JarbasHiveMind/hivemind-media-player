@@ -104,15 +104,23 @@ The repository has a `Dockerfile` and a `docker-compose.yml`. The image has `hiv
 `docker-compose.yml` starts the player and a Redis server for its client database. The Redis server has no published port. Make the folders and the two settings files before the first start:
 
 ```bash
-mkdir -p ~/.config/mycroft ~/.config/hivemind-player ~/.local/state/hivemind-player
+mkdir -p ~/.config/mycroft ~/.config/hivemind-player/identity ~/.local/state/hivemind-player
 cp server.json.example ~/.config/hivemind-player/server.json
 cp .env.example .env
 docker compose up -d --build
 ```
 
-The player listens on port 5778 for WebSocket and on port 5779 for HTTP. `.env` sets the folders and the two ports of the host. The user in the container has the user ID 1000 and must be able to write to the folders.
+The player listens on port 5778 for WebSocket and on port 5779 for HTTP. `.env` sets the folders and the two ports of the host. The user in the container has the user ID 1000 and must be able to write to the folders. On a host where your user ID is not 1000, the player cannot use your audio session.
 
-To run the image without Redis, mount a folder that contains the `server.json` from [Getting started](getting-started.md) at `/home/hivemind/.config/hivemind-core`. That server listens on port 5678 for WebSocket and on port 5679 for HTTP.
+`~/.config/hivemind-player/identity` holds the key of the server. Keep it: a client refuses a server whose key changed.
+
+Add a client in the container, and use port 5778 when you set up the controller:
+
+```bash
+docker exec hivemind_media_player hivemind-core add-client --allow ovos.common_play.play --allow ovos.common_play.pause --allow ovos.common_play.resume --allow ovos.common_play.stop --allow ovos.common_play.status --allow speak
+```
+
+To run the image without Redis, mount a folder that contains the `server.json` from [Getting started](getting-started.md) at `/home/hivemind/.config/hivemind-core`. That server listens on port 5678 for WebSocket and on port 5679 for HTTP. Its clients and its key are in the container, and they go away with it. The `server.json` in the image needs a Redis server with the host name `hivemind_redis`.
 
 ---
 
