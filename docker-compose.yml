@@ -36,8 +36,8 @@ services:
       - ${HIVEMIND_PLAYER_CONFIG_FOLDER}:/home/${HIVEMIND_USER}/.config/hivemind-core:z
       - ${HIVEMIND_STATE_FOLDER}:/home/${HIVEMIND_USER}/.local/state/hivemind
     ports:
-      - ${HIVEMIND_PLAYER_WS_PORT}:5778
-      - ${HIVEMIND_PLAYER_HTTP_PORT}:5779
+      - ${HIVEMIND_PLAYER_WS_PORT}:5678
+      - ${HIVEMIND_PLAYER_HTTP_PORT}:5679
     depends_on:
       hivemind_redis:
         condition: service_started
