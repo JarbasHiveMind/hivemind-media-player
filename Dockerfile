@@ -34,11 +34,13 @@ COPY --chown=${USER}:${USER} . /tmp/hivemind-player-protocol
 
 RUN chmod +x /usr/local/bin/entrypoint.sh
 
+# Docker makes a missing parent folder of a mount as root, and the player must
+# write its log to ~/.local/state/mycroft.
 # pip takes a prerelease only when a requirement names one, so each HiveMind
 # package needs a prerelease floor here.
 RUN pip3 --no-cache-dir install "/tmp/hivemind-player-protocol[extras]" \
     "hivemind-core>=5.4.23a1" "hivemind-redis-database>=0.2.0a1" "hivemind-http-protocol>=0.0.25a2" ahocorasick-ner \
-  && mkdir -p ${HOME}/.config/{hivemind,hivemind-core} ${HOME}/.local/{hivemind,share/hivemind}
+  && mkdir -p ${HOME}/.config/{hivemind,hivemind-core} ${HOME}/.local/{hivemind,share/hivemind,state/hivemind,state/mycroft}
 
 ENTRYPOINT ["/bin/bash", "/usr/local/bin/entrypoint.sh"]
 
