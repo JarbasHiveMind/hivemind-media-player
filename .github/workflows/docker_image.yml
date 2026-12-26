@@ -5,6 +5,8 @@ on:
     branches: [dev]
     paths:
       - Dockerfile
+      - docker-compose.yml
+      - .env.example
       - docker_entrypoint.sh
       - server.json.example
       - mycroft.conf.example
@@ -69,3 +71,42 @@ jobs:
       - name: Server log
         if: always()
         run: docker logs player || true
+
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start docker-compose.yml as docs/configuration.md says
+        run: |
+          mkdir -p ~/.config/mycroft ~/.config/hivemind-player ~/.local/state/hivemind-player "$RUNNER_TEMP/run/pulse"
+          cp server.json.example ~/.config/hivemind-player/server.json
+          chmod -R a+rwX ~/.config/mycroft ~/.config/hivemind-player ~/.local/state/hivemind-player
+          sed "s|^XDG_RUNTIME_DIR=.*|XDG_RUNTIME_DIR=$RUNNER_TEMP/run|" .env.example > .env
+          # The CI machine has no sound card.
+          printf 'services:\n  hivemind_media_player:\n    devices: !reset []\n' > "$RUNNER_TEMP/ci.yml"
+          docker compose -f docker-compose.yml -f "$RUNNER_TEMP/ci.yml" up -d --build
+
+      - name: Wait for the port of the player
+        run: |
+          for _ in $(seq 60); do
+            if docker logs hivemind_media_player 2>&1 | grep -q "ws listener started" \
+              && python3 -c 'import socket; [socket.create_connection(("127.0.0.1", p), 2) for p in (5778, 5779)]' 2>/dev/null \
+              && docker exec hivemind_media_player python3 -c 'import socket; [socket.create_connection(("127.0.0.1", p), 2) for p in (5778, 5779)]'; then
+              echo "The server listens on ports 5778 and 5779."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "The server did not start."
+          exit 1
+
+      - name: Check the client database
+        run: |
+          docker logs hivemind_media_player 2>&1 | grep "Database: RedisDB"
+          test -z "$(docker inspect -f '{{range .NetworkSettings.Ports}}{{range .}}{{.HostPort}}{{end}}{{end}}' hivemind_redis)"
+
+      - name: Logs
+        if: always()
+        run: docker logs hivemind_media_player || true; docker logs hivemind_redis || true
