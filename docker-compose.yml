@@ -34,10 +34,10 @@ services:
       - ${XDG_RUNTIME_DIR}/pulse:${XDG_RUNTIME_DIR}/pulse:ro
       - ${OVOS_CONFIG_FOLDER}:/home/${HIVEMIND_USER}/.config/mycroft
       - ${HIVEMIND_PLAYER_CONFIG_FOLDER}:/home/${HIVEMIND_USER}/.config/hivemind-core:z
-      - ${HIVEMIND_STATE_FOLDER}:~/.local/state/hivemind
+      - ${HIVEMIND_STATE_FOLDER}:/home/${HIVEMIND_USER}/.local/state/hivemind
     ports:
-      - ${HIVEMIND_PLAYER_WS_PORT}:5678
-      - ${HIVEMIND_PLAYER_HTTP_PORT}:5679
+      - ${HIVEMIND_PLAYER_WS_PORT}:5778
+      - ${HIVEMIND_PLAYER_HTTP_PORT}:5779
     depends_on:
       hivemind_redis:
         condition: service_started
@@ -46,8 +46,6 @@ services:
     restart: always
     container_name: hivemind_redis
     image: redis
-    ports:
-      - ${HIVEMIND_REDIS_PORT}:6379
+    # No published port: the player connects over the network of this file.
     volumes:
-      - ${HIVEMIND_PLAYER_CONFIG_FOLDER}/redis.conf:/usr/local/etc/redis/redis.conf
       - ${HIVEMIND_PLAYER_CONFIG_FOLDER}/redis:/data
